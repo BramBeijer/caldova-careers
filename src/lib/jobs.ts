@@ -14,6 +14,22 @@ export function sortByNewest(jobs: Job[]): Job[] {
     );
 }
 
+/** Headline numbers describing current hiring. */
+export interface JobsSummary {
+    /** Total number of open roles. */
+    totalRoles: number;
+    /** Number of distinct departments with at least one open role. */
+    departmentCount: number;
+}
+
+/** Summarize hiring scale: total open roles and distinct departments hiring. */
+export function summarizeJobs(jobs: Job[]): JobsSummary {
+    return {
+        totalRoles: jobs.length,
+        departmentCount: new Set(jobs.map((job) => job.department)).size,
+    };
+}
+
 /**
  * Format an ISO-8601 date as a human-readable posted date,
  * e.g. "January 5, 2027". Falls back to the raw value if unparseable.
