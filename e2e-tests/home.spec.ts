@@ -1,14 +1,31 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 // Derive the expected posting count from the job content collection so this
 // assertion stays correct as roles are added or removed.
 const jobsDir = fileURLToPath(new URL('../src/content/jobs', import.meta.url));
-const expectedRoleCount = readdirSync(jobsDir).filter((f) => f.endsWith('.md')).length;
+const jobFiles = readdirSync(jobsDir).filter((f) => f.endsWith('.md'));
+const expectedRoleCount = jobFiles.length;
+const expectedDepartmentCount = new Set(
+    jobFiles.map((f) => {
+        const match = readFileSync(`${jobsDir}/${f}`, 'utf8').match(/^department:\s*"(.+)"\s*$/m);
+        return match?.[1];
+    }),
+).size;
 
 test.describe('Open roles listing', () => {
+    test('shows the hiring summary with total roles and departments', async ({ page }) => {
+        await page.goto('/');
+        const summary = page.getByTestId('careers-summary');
+        await expect(summary).toBeVisible();
+        await expect(page.getByTestId('summary-total-roles')).toHaveText(String(expectedRoleCount));
+        await expect(page.getByTestId('summary-department-count')).toHaveText(
+            String(expectedDepartmentCount),
+        );
+    });
+
     test('shows the roles grid with all postings', async ({ page }) => {
         await page.goto('/');
         await expect(page.getByRole('heading', { name: 'Open roles' })).toBeVisible();

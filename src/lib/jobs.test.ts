@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { sortByNewest, formatPostedDate } from './jobs';
+import { sortByNewest, formatPostedDate, summarizeJobs } from './jobs';
 import type { Job } from '../types/job';
 
-function makeJob(slug: string, postedDate: string): Job {
+function makeJob(slug: string, postedDate: string, department = 'Technology'): Job {
     return {
         slug,
         title: `Role ${slug}`,
-        department: 'Technology',
+        department,
         location: 'Remote',
         type: 'Full-time',
         remote: true,
@@ -30,6 +30,22 @@ describe('sortByNewest', () => {
         const original = jobs.map((j) => j.slug);
         sortByNewest(jobs);
         expect(jobs.map((j) => j.slug)).toEqual(original);
+    });
+});
+
+describe('summarizeJobs', () => {
+    it('counts total roles and distinct departments', () => {
+        const jobs = [
+            makeJob('a', '2027-01-01', 'Engineering'),
+            makeJob('b', '2027-01-02', 'Engineering'),
+            makeJob('c', '2027-01-03', 'Finance'),
+            makeJob('d', '2027-01-04', 'Sales'),
+        ];
+        expect(summarizeJobs(jobs)).toEqual({ totalRoles: 4, departmentCount: 3 });
+    });
+
+    it('returns zeros for an empty job list', () => {
+        expect(summarizeJobs([])).toEqual({ totalRoles: 0, departmentCount: 0 });
     });
 });
 
